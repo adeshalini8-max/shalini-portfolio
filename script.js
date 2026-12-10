@@ -221,3 +221,89 @@ document.addEventListener("keydown", event => {
     }
 
 });
+
+
+/* ================= SESSION GALLERY + LIGHTBOX ================= */
+
+const frame = document.getElementById("sessionPhoto");
+const featured = document.getElementById("featuredImg");
+const thumbEls = [...document.querySelectorAll("#thumbs .thumb")];
+const lightbox = document.getElementById("lightbox");
+
+if (frame && featured && thumbEls.length && lightbox) {
+
+    const photos = thumbEls.map(t => ({
+        src: t.dataset.src,
+        badge: t.dataset.badge,
+        caption: t.dataset.caption,
+        alt: t.dataset.alt
+    }));
+
+    const badge = document.getElementById("photoBadge");
+    const counter = document.getElementById("photoCounter");
+    const caption = document.getElementById("photoCaption");
+    const lbImg = document.getElementById("lightboxImg");
+    const lbCap = document.getElementById("lightboxCaption");
+
+    let current = 0;
+    const pad = n => String(n).padStart(2, "0");
+
+    function show(i) {
+        current = (i + photos.length) % photos.length;
+        const p = photos[current];
+
+        featured.style.opacity = "0";
+        setTimeout(() => {
+            featured.src = p.src;
+            featured.alt = p.alt;
+            featured.style.opacity = "1";
+        }, 180);
+
+        badge.textContent = p.badge;
+        counter.textContent = `${pad(current + 1)} / ${pad(photos.length)}`;
+        caption.textContent = p.caption;
+        thumbEls.forEach((t, idx) => t.classList.toggle("active", idx === current));
+
+        if (lightbox.classList.contains("open")) fillLightbox();
+    }
+
+    function fillLightbox() {
+        lbImg.src = photos[current].src;
+        lbImg.alt = photos[current].alt;
+        lbCap.textContent = photos[current].caption;
+    }
+
+    const openBox = () => {
+        fillLightbox();
+        lightbox.classList.add("open");
+        lightbox.setAttribute("aria-hidden", "false");
+    };
+
+    const closeBox = () => {
+        lightbox.classList.remove("open");
+        lightbox.setAttribute("aria-hidden", "true");
+    };
+
+    thumbEls.forEach((t, i) => t.addEventListener("click", () => show(i)));
+
+    frame.addEventListener("click", openBox);
+    frame.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openBox(); }
+    });
+
+    lightbox.querySelector(".prev").addEventListener("click", e => { e.stopPropagation(); show(current - 1); });
+    lightbox.querySelector(".next").addEventListener("click", e => { e.stopPropagation(); show(current + 1); });
+    lightbox.querySelector(".lightbox-close").addEventListener("click", closeBox);
+
+    lightbox.addEventListener("click", e => {
+        if (e.target === lightbox) closeBox();
+    });
+
+    document.addEventListener("keydown", e => {
+        if (!lightbox.classList.contains("open")) return;
+        if (e.key === "Escape") closeBox();
+        if (e.key === "ArrowLeft") show(current - 1);
+        if (e.key === "ArrowRight") show(current + 1);
+    });
+
+}
