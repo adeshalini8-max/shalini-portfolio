@@ -307,3 +307,60 @@ if (frame && featured && thumbEls.length && lightbox) {
     });
 
 }
+
+/* ===== CIRCUIT BOARD ANIMATION ===== */
+(() => {
+    const hero = document.querySelector(".hero");
+    const c = document.createElement("canvas");
+    c.id = "circuit";
+    c.setAttribute("aria-hidden", "true");
+    hero.appendChild(c);
+    const x = c.getContext("2d");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let traces = [], w, h;
+
+    function build() {
+        w = c.width = hero.offsetWidth;
+        h = c.height = hero.offsetHeight;
+        traces = Array.from({ length: w < 700 ? 10 : 22 }, (_, i) => {
+            const left = i % 2 === 0;
+            const sx = left ? 0 : w, d = left ? 1 : -1;
+            const sy = Math.random() * h;
+            const a = w * (0.05 + Math.random() * 0.2);
+            const b = 30 + Math.random() * 60;
+            const up = Math.random() < 0.5 ? -1 : 1;
+            return {
+                p: [[sx, sy], [sx + d * a, sy], [sx + d * (a + b), sy + up * b], [sx + d * (a + b + 60), sy + up * b]],
+                t: Math.random(), s: 0.0015 + Math.random() * 0.003
+            };
+        });
+    }
+
+    function draw() {
+        x.clearRect(0, 0, w, h);
+        for (const tr of traces) {
+            const p = tr.p;
+            x.strokeStyle = "rgba(168,255,53,.18)";
+            x.beginPath();
+            p.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q));
+            x.stroke();
+            x.beginPath();
+            x.arc(p[3][0], p[3][1], 4, 0, 7);
+            x.stroke();
+            tr.t = (tr.t + tr.s) % 1;
+            const pos = tr.t * 3, i = Math.floor(pos), f = pos - i;
+            x.fillStyle = "#a8ff35";
+            x.fillRect(p[i][0] + (p[i + 1][0] - p[i][0]) * f - 2, p[i][1] + (p[i + 1][1] - p[i][1]) * f - 2, 4, 4);
+        }
+        if (!still) requestAnimationFrame(draw);
+    }
+
+    build();
+    draw();
+    addEventListener("resize", () => { build(); if (still) draw(); });
+
+    const io = new IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) e.target.classList.add("drawn");
+    }));
+    document.querySelectorAll(".section-title").forEach(el => io.observe(el));
+})();
