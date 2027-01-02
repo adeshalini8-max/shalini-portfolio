@@ -364,3 +364,36 @@ if (frame && featured && thumbEls.length && lightbox) {
     }));
     document.querySelectorAll(".section-title").forEach(el => io.observe(el));
 })();
+
+/* ===== DASHBOARD SIDEBAR + STATS ===== */
+(() => {
+    const names = { home: "Overview", founder: "Founder", about: "About", skills: "Skills", projects: "Projects", sessions: "Sessions", experience: "Experience", certifications: "Certifications", contact: "Contact" };
+    const side = document.createElement("aside");
+    side.id = "side";
+    side.innerHTML = "<strong>SA.</strong>";
+    const links = {};
+    document.querySelectorAll("section[id]").forEach(s => {
+        if (!names[s.id]) return;
+        const a = document.createElement("a");
+        a.href = "#" + s.id;
+        a.textContent = names[s.id];
+        side.appendChild(a);
+        links[s.id] = a;
+    });
+    document.body.prepend(side);
+
+    const stats = document.createElement("div");
+    stats.id = "stats";
+    [["projects", ".project", "Projects"], ["skills", ".skill", "Skill areas"]].forEach(([id, sel, label]) => {
+        stats.innerHTML += `<a href="#${id}"><b>${document.querySelectorAll("#" + id + " " + sel).length}</b>${label}</a>`;
+    });
+    stats.innerHTML += '<a href="#founder"><b>Refl8</b>Founder</a>';
+    document.getElementById("home").after(stats);
+
+    const spy = new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting) return;
+        Object.values(links).forEach(a => a.classList.remove("on"));
+        links[e.target.id]?.classList.add("on");
+    }), { rootMargin: "-40% 0px -55% 0px" });
+    Object.keys(links).forEach(id => spy.observe(document.getElementById(id)));
+})();
